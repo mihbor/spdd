@@ -17,7 +17,7 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 - SA layer: `sysml/arcadia/system-analysis/` — required; read the functions, capabilities, and functional chains.
 - OA layer for intent: `sysml/arcadia/operational/`.
-- Business scope: `requirements/`, `docs/`.
+- Business scope: `docs/intent/`, `docs/research/`, and `requirements/` when the backfill track is in use.
 - Existing model: `sysml/arcadia/logical/` if present. If absent, create only the topic files the scope needs.
 
 ## Layer boundary
@@ -42,15 +42,15 @@ If a candidate component is named after a code file or a library, it belongs in 
 
 | Arcadia element | SysML v2 | Validated pattern |
 |---|---|---|
-| Logical component | `part def` | `part def TurnEngine;` |
-| Responsibility | `doc` + owned functions | `action resolveTurn : ResolveTurn;` |
-| Logical function | `action def` | `action def ResolveTurn;` |
-| Port | `port def` with `in`/`out` features | `port def CommandSink { in command : PlayerCommand; }` |
-| Interface | `connection def` with two typed ends | `connection def CommandLink { end source : CommandSource; end sink : CommandSink; }` |
-| Exchange item | `item def` | `item def PlayerCommand;` |
-| Connection usage | typed `connection` with both ends bound | `connection link : CommandLink { end source ::> ui.port; end sink ::> engine.port; }` |
-| SA function → LA component | allocation def with usages | `allocation def TurnAllocation :> FunctionAllocation { allocate resolveTurn to turnEngine; }` |
-| Logical scenario | `action def` + `first/then` or `use case def` | `first receiveCommand then resolveTurn;` |
+| Logical component | `part def` | `part def ProductionController;` |
+| Responsibility | `doc` + owned functions | `action processResource : ProcessResource;` |
+| Logical function | `action def` | `action def ProcessResource;` |
+| Port | `port def` with `in`/`out` features | `port def MassIntake { in batch : ResourceBatch; }` |
+| Interface | `connection def` with two typed ends | `connection def MassFlow { end source : MassSource; end sink : MassIntake; }` |
+| Exchange item | `item def` | `item def ResourceBatch;` |
+| Connection usage | typed `connection` with both ends bound | `connection link : MassFlow { end source ::> extractor.out; end sink ::> processor.in; }` |
+| SA function → LA component | allocation def with usages | `allocation def ProcessAllocation :> FunctionAllocation { allocate processResource to productionController; }` |
+| Logical scenario | `action def` + `first/then` or `use case def` | `first extract then process;` |
 
 **Port and interface notes**
 
@@ -76,7 +76,7 @@ If a candidate component is named after a code file or a library, it belongs in 
 
 - Directory: `sysml/arcadia/logical/`.
 - Recommended topics: `LogicalComponents.sysml`, `LogicalFunctions.sysml`, `LogicalInterfaces.sysml`, `LogicalScenarios.sysml`, `SystemFunctionAllocation.sysml`, `LogicalFunctionalExchanges.sysml`.
-- One package per file. Package names use `PlanetCivArcadiaLogical<Topic>` and must be unique.
+- One package per file. Package names use `<Project>ArcadiaLogical<Topic>` and must be unique. This repository's project identifier is `SpaceForward`.
 - `private import ScalarValues::*;` plus explicit single-name imports. No cross-package wildcards.
 - `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line naming the SA function/capability and the requirement source.
 - Avoid reserved declaration names listed in `story-to-sysml` (`allocate`, `first`, `then`, `state`, `transition`, `view`, `case`, `join`, `end`, ...).
@@ -88,7 +88,7 @@ If a candidate component is named after a code file or a library, it belongs in 
 3. Write component responsibilities and the logical functions each component owns. Name components after their responsibility, not after code files.
 4. Define exchange items and ports. Connect components with typed connections; delegate parent ports to the child ports that implement them, and document ports used directly by the parent. Document the direction and purpose of each interface.
 5. Allocate every leaf SA function to exactly one behavioral component in `SystemFunctionAllocation.sysml`; leave aggregate SA functions unallocated. Allocate LA-specific leaf functions too. No orphan functions or components.
-6. Add logical scenarios for critical chains: turn processing, new game, save/load, world generation, AI opposition, game end.
+6. Add logical scenarios for critical chains: survey → extract → process → fabricate → commission, save/load, pause/resume, and run completion.
 7. Update `tools/validate-sysml.ps1` `$Order` with OA/SA before LA, and LA dependencies first.
 8. Run both gates and report the counts.
 

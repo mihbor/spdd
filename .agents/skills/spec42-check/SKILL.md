@@ -38,7 +38,7 @@ spec42 --version
    validating a single file inside a multi-file project.
 
     ```powershell
-    spec42 check sysml/requirements/Story-001-001.sysml
+    spec42 check sysml/requirements/REQ-example.sysml
     spec42 check sysml --workspace-root sysml --format json
     ```
 
@@ -58,7 +58,7 @@ spec42 --version
    `projection.truncation` reports what was cut.
 
     ```powershell
-    spec42 model-export sysml/requirements/Story-001-001.sysml --max-nodes 500 --format json
+    spec42 model-export sysml/requirements/REQ-example.sysml --max-nodes 500 --format json
     ```
 
 Global flags: `--library-path`, `--config`, `--stdlib-path`,
@@ -83,20 +83,19 @@ Global flags: `--library-path`, `--config`, `--stdlib-path`,
   `ambientPresent`); name the observable fact (what, where, unit —
   e.g. `sceneVisibleInCanvas`, `measuredFramesPerSecond`).
 - Value bindings inside a usage need an explicit `redefines` clause
-  (`attribute generatedTileCount redefines Grid::generatedTileCount
-  = 5120;`); bare `attribute x = v;` fails with
-  `implicit_redefinition_without_operator`.
+  (`attribute throughputKgPerDay redefines
+  ProductionCapacity::throughputKgPerDay = 12.0;`); bare
+  `attribute x = v;` fails with `implicit_redefinition_without_operator`.
 - Traceability uses a requirement *usage* plus `by`, not a typed def:
-  `requirement frustumCulling : AC1_...;` then `satisfy frustumCulling
-  by mainPipeline;`. The `satisfy name : ReqDef { subject ... }` shape
+  `requirement massBalance : MassIsConserved;` then `satisfy massBalance
+  by processingStep;`. The `satisfy name : ReqDef { subject ... }` shape
   does not resolve (`unresolved_reference`). Upstream reference:
   `elan8/sysml-examples` webshop.
-- Model shape: one package per story file (`PlanetCivEpic01Grid`,
-  `...Culling`, ...), never the same package name in two files —
-  spec42 does not merge them. Cross-story links go in the dependent
-  story's package via explicit single-name imports (no cross-package
+- Model shape: one package per file (`<Project>Epic<NN><Topic>` or
+  `<Project>Req<Topic>`), never the same package name in two files —
+  spec42 does not merge them. Cross-file links go in the dependent
+  file's package via explicit single-name imports (no cross-package
   wildcards — see story-to-sysml).
-  (e.g. LOD and Culling both satisfy grid's pinned `smallGrid`).
 - `attribute def X;` without `:> Base` is NOT flagged (negative-tested,
   zero diagnostics) — grep manually. Same for `explain-diagnostic` gaps:
   some error codes return `catalog: null` (e.g.

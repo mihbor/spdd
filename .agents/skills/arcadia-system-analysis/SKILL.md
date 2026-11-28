@@ -9,14 +9,14 @@ metadata:
 
 # Arcadia System Analysis (SA)
 
-SA turns the operational view into a black-box definition of what the PlanetCiv system must do for its operational actors. It introduces the system boundary but still avoids logical components, technology, deployment, and code.
+SA turns the operational view into a black-box definition of what the Space Forward system must do for its operational actors. It introduces the system boundary but still avoids logical components, technology, deployment, and code.
 
 This is a modeling track, not an SPDD phase. It does not renumber or replace the lifecycle in `AGENTS.md`.
 
 ## Inputs
 
 - OA layer: `sysml/arcadia/operational/` — read the capabilities and activities before deriving functions.
-- Business scope: `requirements/`, `docs/game-description.md`, `docs/Glossary.md`, `requirements/decisions.md`.
+- Business scope: `docs/intent/` (intent records; greenfield) and `docs/research/` (sourced domain facts); `requirements/` only when the backfill track is in use.
 - Existing model: `sysml/arcadia/system-analysis/` if present. If absent, create only the topic files the scope needs; do not add empty placeholder packages.
 
 ## Layer boundary
@@ -34,20 +34,21 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 - Language, framework, library, storage engine, file format, rendering technology, deployment.
 - `src/` modules, APIs, performance tuning, asset pipelines.
 
-**Boundary rule.** OA actors realized by the software (`ComputerPlayer`, `BarbarianFaction`) are not external actors in SA: their behavior becomes system functions. The human player and the operating environment (browser, OS, file system) are the external actors. The simulated planet, cities, and AI are inside the system boundary.
+**Boundary rule.** OA actors that the software simulates are not external actors in SA: their behavior becomes system functions. The `MissionDirector` (the player) and the operating environment (browser, OS, clock) are external. The `Outpost`, its deposits, production capacity, and the processes that convert mass are inside the system boundary. `LaunchProvider` and `Regulator` are external services whose terms the simulation models; they are not actors it controls.
 
 ## SysML v2 mapping
 
 | Arcadia element | SysML v2 | Validated pattern |
 |---|---|---|
-| System boundary / external actor | `part def` | `part def SystemUnderStudy;` / `part def HumanPlayer;` |
-| System function | `action def` | `action def GenerateWorld { ... }` |
-| System capability | `part def Capability_*` owning functions | `action generateWorld : GenerateWorld;` |
-| Capability owner | `dependency` | `dependency from SystemUnderStudy to Capability_GenerateWorld;` |
-| Functional chain | `action def` + `first ... then ...` | `first generateWorld then startTurnLoop;` |
-| Exchange item | `item def` | `item def PlayerCommand;` |
-| Black-box interaction | `connection def` + usage | `end sender : HumanPlayer;` then `end sender ::> player;` |
-| OA activity → SA function | allocation | `allocation def ExplorationSupport :> OperationalActivitySupport { allocate explorePlanet to supportExploration; }` |
+| System boundary | `part def` | `part def SpaceForwardSystem;` |
+| External actor | `part def` | `part def MissionDirector;` |
+| System function | `action def` | `action def ProcessResource { ... }` |
+| System capability | `part def Capability_*` owning functions | `action processResource : ProcessResource;` |
+| Capability owner | `dependency` | `dependency from SpaceForwardSystem to Capability_EstablishSupply;` |
+| Functional chain | `action def` + `first ... then ...` | `first prospect then extract;` |
+| Exchange item | `item def` | `item def ResourceBatch;` |
+| Black-box interaction | `connection def` + usage | `end sender : LaunchProvider;` then `end sender ::> launcher;` |
+| OA activity → SA function | allocation | `allocation def ExtractionSupport :> OperationalActivitySupport { allocate extractResource to supportExtraction; }` |
 | Requirement trace | doc citation, or `satisfy` only by a conforming part | see `story-to-sysml` |
 
 **Allocation syntax.** `allocate` needs feature usages, not definitions. Direct `allocate DefA to DefB` passes spec42 but fails the binding gate. Define package-level usages (`action generateWorld : GenerateWorld;`) or nested usages and allocate those. Do not name an element `allocate`; `allocateResearch` is safe.
@@ -64,7 +65,7 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 - Directory: `sysml/arcadia/system-analysis/`.
 - Recommended topics: `SystemContext.sysml`, `SystemFunctions.sysml`, `SystemModesAndStates.sysml`, `SystemCapabilities.sysml`, `FunctionalChains.sysml`, `SystemInterfaces.sysml`, `FunctionalExchanges.sysml`, `OperationalAllocation.sysml`.
-- One package per file. Package names use `PlanetCivArcadiaSystem<Topic>` and must be unique.
+- One package per file. Package names use `<Project>ArcadiaSystem<Topic>` and must be unique. This repository's project identifier is `SpaceForward`, so packages read `SpaceForwardArcadiaSystemFunctions`, `SpaceForwardArcadiaSystemContext`, and so on.
 - `private import ScalarValues::*;` plus explicit single-name imports. No cross-package wildcards.
 - `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line.
 - Avoid reserved declaration names listed in `story-to-sysml` (`allocate`, `decide`, `first`, `then`, `state`, `transition`, `view`, `case`, `join`, `end`, ...).
@@ -73,10 +74,10 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 1. Run the baseline gates. If the model is red, report the root cause and stop.
 2. Read the OA layer and scope. Write the system boundary and external actors; state what is inside and outside.
-3. Derive system functions from OA activities and capabilities. Mark each function as leaf or aggregate; decompose only as far as the level needs. Include system-only functions (world generation, presentation, persistence, input, performance) only when they support an OA activity/capability or a documented quality need.
+3. Derive system functions from OA activities and capabilities. Mark each function as leaf or aggregate; decompose only as far as the level needs. Include system-only functions (resource generation, presentation, persistence, input, performance) only when they support an OA activity/capability or a documented quality need.
 4. Group functions into system capabilities and trace each to an OA capability.
-5. Define functional chains for the critical operations: turn processing, new game, save/load, world generation, AI opposition, game end. Give each leaf function typed I/O and add a `Continuity:` block to every chain: each transition names an FE or a documented `control` edge.
-6. Define modes and states for the dynamic behavior: turn phases, pause/resume, loading, game over. Keep modes and states in separate machines and list the leaf functions available in each.
+5. Define functional chains for the critical operations: survey → extract → process → fabricate → commission, plus save/load, pause/resume, and run completion. Give each leaf function typed I/O and add a `Continuity:` block to every chain: each transition names an FE or a documented `control` edge.
+6. Define modes and states for the dynamic behavior: production modes, pause/resume, loading, mission end. Keep modes and states in separate machines and list the leaf functions available in each.
 7. Define exchange items and black-box interactions with typed attributes/enums. Do not define internal component interfaces yet.
 8. Allocate every OA activity to at least one SA function in `OperationalAllocation.sysml`. If an in-scope OA activity is deferred, get user consent and record it in `spdd/analysis/deferred.md`; never drop it silently.
 9. Update `tools/validate-sysml.ps1` `$Order` with OA before SA, and SA dependencies first.
@@ -106,7 +107,7 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 - Exchange items are typed; structured payloads are not bare strings; opaque payloads are justified.
 - Every SA function is observable/testable and traces to an OA activity/capability or a documented quality need.
 - No logical components, internal ports, frameworks, file formats, code paths, or deployment.
-- AI and barbarians are system functions, not external actors; the human player remains external.
+- The outpost's simulated processes (extraction, processing, fabrication, commissioning) are system functions, not external actors; the `MissionDirector` remains external.
 - No requirement duplication; `sysml/requirements/` stays the requirements model.
 - All model gates report 0 errors and 0 warnings.
 
@@ -124,5 +125,5 @@ A green check proves syntax and reference resolution, not method quality. Review
 
 - Upstream: `sysml/arcadia/operational/`.
 - Behavior and data: `references/modes-states-and-data.md`.
-- Sources: `requirements/`, `docs/game-description.md`, `docs/Glossary.md`, `requirements/decisions.md`.
+- Sources: `docs/intent/`, `docs/research/`, `requirements/` (backfill only).
 - Companion skills: `arcadia-operational-analysis`, `spec42-check`, `sysmlv2-skill`, `story-to-sysml`.

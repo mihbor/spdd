@@ -1,6 +1,6 @@
 ---
 name: arcadia-physical-architecture
-description: Use when authoring or changing the Arcadia Physical Architecture (PA) layer in sysml/arcadia/physical — physical components, deployment, physical interfaces, LA-to-PA allocation, and implementation mapping to src/. Ground every element in actual code or a planned story.
+description: Use when authoring or changing the Arcadia Physical Architecture (PA) layer in sysml/arcadia/physical — physical components, deployment, physical interfaces, LA-to-PA allocation, and implementation mapping to src/. Ground every element in actual code or an explicit planned marker.
 license: ISC
 metadata:
   version: "1.0.0"
@@ -16,10 +16,13 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 ## Inputs
 
 - LA layer: `sysml/arcadia/logical/` — required; read components and allocations.
-- Codebase: `src/`, `package.json`, `vite.config.ts`, `tsconfig.json`.
-- Code mirror: `sysml/system/GameFoundation.sysml`, `sysml/system/PresentationContract.sysml`.
-- Requirements for planned or absent components; `docs/`.
+- Codebase: `src/`, the build configuration, and the runtime manifest once the stack is chosen.
+- Code mirror: `sysml/system/` (one package per implementation area).
+- Requirements for planned or absent components; `docs/intent/` and `docs/research/`.
 - Existing model: `sysml/arcadia/physical/` if present.
+
+> **Gate on the stack.** PA is blocked until the platform is decided. Do not invent a framework,
+> runtime, or file layout to satisfy a mapping table. Record the missing decision instead.
 
 ## Layer boundary
 
@@ -32,7 +35,7 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 **Out of scope**
 
-- Changing game rules or requirements to fit a refactor.
+- Changing domain rules or requirements to fit a refactor.
 - Inventing modules, files, or services that do not exist.
 - Editing application code (implementation goes through SPDD `/spdd-generate`).
 - Secrets, absolute local paths, or environment-specific values in shared models.
@@ -41,17 +44,17 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 | Arcadia element | SysML v2 | Validated pattern |
 |---|---|---|
-| Physical component / node | `part def` with a `Source:` path | `part def RendererSubsystem;` |
+| Physical component / node | `part def` with a `Source:` path | `part def SimulationRuntime;` |
 | Deployment | `part def` context with parts and connections | `part client : BrowserClient;` |
-| Physical interface | `port def` + `connection def` | `connection def FrameLink { end source : FrameSource; end sink : FrameSink; }` |
-| LA component → PA component | allocation def with usages | `allocation def RendererRealization :> ComponentAllocation { allocate worldRenderer to rendererSubsystem; }` |
-| Implementation artifact | `doc` citation to `src/` or config | `Source: src/rendering/...` |
+| Physical interface | `port def` + `connection def` | `connection def TickLink { end source : TickSource; end sink : TickSink; }` |
+| LA component → PA component | allocation def with usages | `allocation def SimulationRealization :> ComponentAllocation { allocate productionController to simulationRuntime; }` |
+| Implementation artifact | `doc` citation to `src/` or config | `Source: src/<area>/...` |
 | Code mirror | `sysml/system/` tracks implementation | keep it consistent |
 
 **Grounding rules**
 
 - Read the actual code before writing a PA element. No invented modules.
-- Each physical component's `doc` names its real implementation path (`src/...`) or says `Planned` with the story ID and date.
+- Each physical component's `doc` names its real implementation path (`src/...`) or says `Planned` with the intent record or slice ID and date.
 - Allocate every LA component to a physical component. No orphan logical components.
 - If PA and `sysml/system/` disagree, code is authoritative: update `sysml/system/` per the `story-to-sysml` system seam, then PA.
 - `src/` remains the source of truth for implementation; PA tracks and explains it, never constrains it.
@@ -71,15 +74,15 @@ This is a modeling track, not an SPDD phase. It does not renumber or replace the
 
 - Directory: `sysml/arcadia/physical/`.
 - Recommended topics: `PhysicalComponents.sysml`, `Deployment.sysml`, `PhysicalInterfaces.sysml`, `LogicalComponentAllocation.sysml`, `ImplementationMapping.sysml`.
-- One package per file. Package names use `PlanetCivArcadiaPhysical<Topic>` and must be unique.
+- One package per file. Package names use `<Project>ArcadiaPhysical<Topic>` and must be unique. This repository's project identifier is `SpaceForward`.
 - `private import ScalarValues::*;` plus explicit single-name imports. No cross-package wildcards.
-- `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line with the code path or planned story.
+- `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line with the code path or planned marker.
 - Avoid reserved declaration names listed in `story-to-sysml`.
 
 ## Procedure
 
 1. Run the baseline gates. If the model is red, report the root cause and stop.
-2. Read the LA layer, the code tree, `package.json`, `vite.config.ts`, and `sysml/system/`.
+2. Read the LA layer, the code tree, the build configuration, and `sysml/system/`.
 3. Inventory real runtime/deployment parts and their responsibilities; map each to code/config or mark it planned.
 4. Define physical interfaces and connections with the validated port/connection pattern.
 5. Allocate every LA component to behavioral PA components in `LogicalComponentAllocation.sysml`. Node components are never targets.
@@ -110,7 +113,7 @@ map.
   implementation. The contract is the LA/PA seam, not a new API layer.
 - Each increment names the PA components/connectors it exercises, the LA components/functions it
   covers, the observable behavior, and the verification that proves it.
-- An increment must not change game rules or invent a module. If it cannot be demonstrated
+- An increment must not change domain rules or invent a module. If it cannot be demonstrated
   end-to-end through a PA component/connector path, it is not a vertical slice.
 - EPBS configuration items are delivery units (when EPBS is warranted), not increments. Do not
   equate a CI, a layer, or a file list with an increment.
@@ -123,12 +126,12 @@ map.
 Every LA component exchange has a physical realization decision:
 
 - Map it to exactly one PA platform link with
-  `allocate logicalArchitecture.<exchange> to deployment.<link>;` when it leaves the browser
-  process (for example input on `DomInputLink` or presentation on `FrameUpdateLink`).
-- Or document it as **internal** to the browser process when both endpoints are PA components
-  hosted in `BrowserClient`; in-process calls do not need an external physical link.
-- Do not invent an LA exchange for a PA-only link (`storage`, `xrSession`, `assets`, `build`,
-  `testReport`, `hosting`).
+  `allocate logicalArchitecture.<exchange> to deployment.<link>;` when it leaves the runtime
+  process (for example input or presentation crossing the host boundary).
+- Or document it as **internal** to the runtime process when both endpoints are PA components
+  hosted in the same process; in-process calls do not need an external physical link.
+- Do not invent an LA exchange for a PA-only link (`storage`, `assets`, `build`, `testReport`,
+  `hosting`).
 - Keep the mapping in `sysml/arcadia/physical/PhysicalLinkMapping.sysml` and
   `docs/arcadia-link-mapping.md`; run `python tools/validate-arcadia-link-mapping.py`.
 - No critical-slice component exchange may be unmapped without an explicit internal rationale.
@@ -141,7 +144,7 @@ Every LA component exchange has a physical realization decision:
 - Every increment in `docs/arcadia-increments.md` is a vertical slice with a named PA/LA path and a named verification; no stale names.
 - Every LA component exchange is mapped to one PA link or documented internal; no critical-slice exchange is unmapped.
 - `sysml/system/` and PA agree with `src/`.
-- No game-rule changes, invented modules, secrets, or absolute local paths.
+- No invented domain rules, invented modules, secrets, or absolute local paths.
 - All model gates report 0 errors and 0 warnings.
 
 ## Validation

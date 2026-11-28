@@ -326,7 +326,7 @@ An existing analysis file can also be referenced directly (e.g. `@spdd/analysis/
      - **description**: Derive from business context — kebab-case, < 10 words
 
     Examples:
-     - `STORY-001-001-202607241944-Analysis-octasphere-tile-adjacency.md`
+     - `STORY-001-001-202607241944-Analysis-mass-budget-model.md`
      - `PROJ-123-202607241944-Analysis-monthly-report-export.md`
      - `analysis-202607241944-Analysis-greenfield-domain-model.md`
 

@@ -33,24 +33,24 @@ If a request says "Arcadia" without naming a layer, start at OA when no `sysml/a
 
 **Out of scope — defer to SA/LA/PA**
 
-- Map-generation algorithms, rendering, camera, LOD, culling, assets, XR, performance.
-- Save formats and serialization, storage, input handling, APIs, modules, frameworks, TypeScript/Three.js.
+- Resource-generation algorithms, rendering, camera, assets, XR, performance.
+- Save formats and serialization, storage, input handling, APIs, modules, frameworks, language or rendering library.
 - Requirement definitions and acceptance criteria; those stay in `requirements/` and `sysml/requirements/`.
 
-Rule of thumb: if the subject is "the software does X", it is not OA. If the subject is "a player or civilization does X", it is OA.
+Rule of thumb: if the subject is "the software does X", it is not OA. If the subject is "a player or an outpost does X", it is OA.
 
 ## SysML v2 mapping
 
 | Arcadia element | SysML v2 | Validated pattern |
 |---|---|---|
-| Operational actor / entity | `part def` | `part def Player;` |
-| Composition | nested `part` | `part cities : City[0..*];` |
-| Activity / process | `action def` | `action def FoundCity { ... }` |
-| Sequencing | `first ... then ...` | `first assess then issueOrders;` |
-| Capability | `part def Capability_*` owning its realizing activity | `action exploreAndExpand : ExploreAndExpand;` |
-| Capability owner | `dependency` | `dependency from Civilization to Capability_ExploreAndExpand;` |
-| Interaction scenario | `use case def` | `subject civilization : Civilization; actor firstParty : Player;` |
-| Context interaction | `connection def` + connection usage | `end commander : Player;` then `end commander ::> humanPlayer;` |
+| Operational actor / entity | `part def` | `part def MissionDirector;` |
+| Composition | nested `part` | `part deposits : ResourceDeposit[0..*];` |
+| Activity / process | `action def` | `action def ProcessResource { ... }` |
+| Sequencing | `first ... then ...` | `first prospect then extract;` |
+| Capability | `part def Capability_*` owning its realizing activity | `action establishSupply : EstablishSupply;` |
+| Capability owner | `dependency` | `dependency from Outpost to Capability_EstablishSupply;` |
+| Interaction scenario | `use case def` | `subject outpost : Outpost; actor director : MissionDirector;` |
+| Context interaction | `connection def` + connection usage | `end commander : MissionDirector;` then `end commander ::> director;` |
 
 Do not use `satisfy` with a part-typed requirement subject and an action witness: `validate-sysml` warns "Bound features should have conforming types". Capabilities are structural here. Requirement satisfaction belongs to the requirements/system seam and follows the `story-to-sysml` skill.
 
@@ -60,16 +60,16 @@ Do not use `satisfy` with a part-typed requirement subject and an action witness
 - Current topics, extend rather than duplicate: `OperationalActors.sysml`, `OperationalEntities.sysml`, `OperationalActivities.sysml`, `OperationalCapabilities.sysml`, `OperationalScenarios.sysml`, `OperationalContext.sysml`.
 - One package per file. Package names use `PlanetCivArcadiaOperational<Topic>` and must be unique across the workspace.
 - `private import ScalarValues::*;` plus explicit single-name cross-package imports. No cross-package wildcards.
-- `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line naming the Epic, Story, decision, or reference file it derives from.
-- Avoid reserved declaration names: `allocate`, `decide`, `first`, `then`, `state`, `transition`, `view`, `case`, `join`, `actor`, `subject`, `include`, `perform`, `end`. Rename to `allocateResearch`, `endTurn`, etc.
+- `doc /* ... */` takes no trailing semicolon. Every definition carries a `Source:` line naming the intent record, research entry, or upstream model element it derives from.
+- Avoid reserved declaration names: `allocate`, `decide`, `first`, `then`, `state`, `transition`, `view`, `case`, `join`, `actor`, `subject`, `include`, `perform`, `end`. Rename to `allocateSupply`, `finishPhase`, etc.
 
 ## Procedure
 
 1. Run the baseline gates. If the model is red, report the root cause and stop.
-2. Read the scope sources. Inventory actors and entities; decide what is external to the civilization enterprise and what belongs to it.
+2. Read the scope sources. Inventory actors and entities; decide what is external to the outpost enterprise and what belongs to it.
 3. Inventory activities in business language, grouped by capability area. Give every activity a `Source:`.
 4. Group activities into capabilities: define `part def Capability_*` owning the aggregate activity, then add `dependency from <owner> to <capability>`.
-5. Add processes with `first/then` for the sequences that matter (turn round, settlement wave, war campaign, victory drive).
+5. Add processes with `first/then` for the sequences that matter (survey → extract → process, resupply cadence, capacity expansion, self-sufficiency drive).
 6. Add interaction scenarios as `use case def` with `subject` and `actor`.
 7. Add the operational context part with typed connection usages; omit the software system by design.
 8. Update `tools/validate-sysml.ps1` `$Order` dependency-first: actors/entities, activities, capabilities/scenarios, context.

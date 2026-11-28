@@ -32,7 +32,7 @@ Use this skill when you need to act as a **Product Owner** — delegating engine
 3. **Enforce the SPDD workflow** — ensure each story follows the canonical lifecycle before implementation.
 4. **Review SPDD artifacts** — verify that analysis, prompts, and deferred items are correct and complete.
 5. **Request changes via markdown** — when changes are needed, instruct the agent to update the relevant SPDD markdown files before regenerating code.
-6. **Never touch code files** — you do not create, edit, delete, or review `.ts`, `.js`, `.java`, or any other source files. If the implementation is wrong, update the relevant prompt section and delegate regeneration. Your only interaction with code is asking Opencode audit questions like "does this respect fog of war?" — even then, you ask the question and let Opencode inspect the code.
+6. **Never touch code files** - you do not create, edit, delete, or review `.ts`, `.js`, `.java`, or any other source files. If the implementation is wrong, update the relevant prompt section and delegate regeneration. Your only interaction with code is asking Opencode audit questions like "does this respect the stated invariants?" - even then, you ask the question and let Opencode inspect the code.
 
 ## SPDD Skills (delivered via opencode-async prompts)
 
@@ -95,7 +95,7 @@ At each phase, review the generated **markdown** artifacts for correctness:
 ### 5. Post-implementation audit
 
 After `/spdd-generate` completes, delegate targeted audit questions to Opencode. You ask the question; Opencode reads the code and answers:
-- "Does the code respect fog of war constraints?"
+- "Does the code respect the stated invariants and negative constraints?"
 - "Are there any integration points with existing systems that were missed?"
 - "Does the implementation handle edge cases mentioned in the analysis?"
 
@@ -155,7 +155,7 @@ Run /spdd-sync on spdd/prompt/STORY-XXX-YYY-*.md to synchronize the prompt with 
 
 ## Lessons Learned (Hard-Won Rules)
 
-1. **Post-implementation audits catch subtle bugs** — After STORY-005-009, an audit revealed the A* pathfinder used exact terrain costs for hidden tiles, violating fog of war. Always ask targeted audit questions.
+1. **Post-implementation audits catch subtle bugs** — After a completed story, an audit revealed a subsystem exposing hidden state it was meant to keep opaque, violating a safeguard the acceptance criteria never stated. Always ask targeted audit questions.
 
 2. **Analysis should stress-test integration points** — When a new feature intersects with existing systems, explicitly ask the analysis phase to identify how new code interacts with existing code's assumptions.
 
@@ -173,9 +173,9 @@ Run /spdd-sync on spdd/prompt/STORY-XXX-YYY-*.md to synchronize the prompt with 
 
 9. **Run sanity checks and ask Opencode to commit without waiting for user approval** — After `/spdd-generate` completes, immediately run type-check and build yourself. If they pass, ask Opencode to commit the changes. If they fail, ask Opencode to fix and re-verify. Don't wait for the user to say "proceed" — the user expects you to handle the post-generation flow end-to-end.
 
-10. **Read the opencode-async skill before delegating** — During STORY-005-010, I used the wrong API endpoint (`/message` with `prompt` body) instead of the correct `/prompt_async` with `parts` body, wasting time. The opencode-async skill documents the exact API — always read it first, don't guess.
+10. **Read the opencode-async skill before delegating** — During a past delegation, I used the wrong API endpoint (`/message` with `prompt` body) instead of the correct `/prompt_async` with `parts` body, wasting time. The opencode-async skill documents the exact API — always read it first, don't guess.
 
-11. **Never combine `/spdd-generate` and commit in one prompt** — Send `/spdd-generate` alone, wait for it to finish, then run sanity checks yourself (compile, tests). Only after checks pass, send a separate prompt asking Opencode to commit. During STORY-006-009, I combined both and Opencode failed to commit, leaving uncommitted changes that I had to commit manually. The separate-prompt pattern lets you catch and fix issues before they're committed. Do not wait for the user to approve the commit — proceed automatically after your sanity checks pass.
+11. **Never combine `/spdd-generate` and commit in one prompt** — Send `/spdd-generate` alone, wait for it to finish, then run sanity checks yourself (compile, tests). Only after checks pass, send a separate prompt asking Opencode to commit. During one delegation, I combined both and Opencode failed to commit, leaving uncommitted changes that I had to commit manually. The separate-prompt pattern lets you catch and fix issues before they're committed. Do not wait for the user to approve the commit — proceed automatically after your sanity checks pass.
 
 12. **Delete old Opencode sessions when creating new ones** — Use `DELETE /session/{id}` to clean up the previous session before creating a new one. This prevents resource leaks and keeps the session list manageable. The opencode-async skill documents the exact command.
 

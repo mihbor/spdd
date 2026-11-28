@@ -346,12 +346,13 @@ An existing analysis file can also be referenced directly (e.g. `@spdd/analysis/
     - **Derive file name**: `{IDENTIFIER}-{TIMESTAMP}-Analysis-{description}.md`
      - **IDENTIFIER priority 1 — story number**: Extract the story number or story identifier from the referenced filename, document heading, or business context when available (for example, `STORY-001-001`). Preserve the established story-number format.
      - **IDENTIFIER priority 2 — work-management ticket**: If no story number is available, extract an explicit ticket or reference number from whatever work-management system is named in the business context (for example, `PROJ-123`). Do not assume a particular work-management system or invent an identifier.
+     - **Greenfield note**: when the subject is a SysML element or package rather than a story, use the element/package name as the description and cite the element in the analysis header. There is no story number to find; do not invent one.
      - **IDENTIFIER fallback**: If neither a story number nor a ticket number can be extracted, use `analysis`.
      - **TIMESTAMP**: `YYYYMMDDHHmm` (current time)
      - **description**: Derive from business context — kebab-case, < 10 words
 
     Examples:
-     - `STORY-001-001-202607241944-Analysis-octasphere-tile-adjacency.md`
+     - `STORY-001-001-202607241944-Analysis-mass-budget-model.md`
      - `PROJ-123-202607241944-Analysis-monthly-report-export.md`
      - `analysis-202607241944-Analysis-greenfield-domain-model.md`
 

@@ -81,9 +81,9 @@ A finding needs evidence (`file:line` or a gate count). A finding closes only wh
 | Operational (OA) | actors, entities, activities, capabilities, processes, interaction scenarios, context | software, rendering, storage, file formats, modules, frameworks, performance |
 | System Analysis (SA) | system boundary, external actors, system functions/capabilities, functional chains, exchange items, OA allocation | logical components, internal component ports, technology, deployment |
 | Logical (LA) | logical components, responsibilities, logical functions, ports/interfaces, exchange items, SA allocation | technology, frameworks, deployment, file formats, `src/` paths |
-| Physical (PA) | physical components, deployment, physical interfaces, LA allocation, implementation mapping | invented modules, changed game rules, secrets, absolute paths |
+| Physical (PA) | physical components, deployment, physical interfaces, LA allocation, implementation mapping | invented modules, changed domain rules, secrets, absolute paths |
 
-**Method-specific check:** OA actors realized by the software (`ComputerPlayer`, `BarbarianFaction`) must become SA system functions, not be reintroduced as external actors. The human player remains external.
+**Method-specific check:** OA actors that the software simulates must become SA system functions, not be reintroduced as external actors. The `MissionDirector` remains external; `LaunchProvider` and `Regulator` are external services, not system components.
 
 ## Traceability matrix
 
@@ -100,9 +100,9 @@ A finding needs evidence (`file:line` or a gate count). A finding closes only wh
 
 Also check:
 
-- Every definition has a `Source:` line naming the upstream Epic/Story/decision/code path.
+- Every definition has a `Source:` line naming the upstream intent record, research entry, model element, or code path.
 - Names are stable across layers; no renamed duplicate of the same concept.
-- Each layer uses the correct package prefix (`PlanetCivArcadiaOperational*`, `...System*`, `...Logical*`, `...Physical*`); names are unique workspace-wide.
+- Each layer uses the correct package prefix (`<Project>ArcadiaOperational*`, `...System*`, `...Logical*`, `...Physical*`); this repository's prefix is `SpaceForward`. Names are unique workspace-wide.
 - Every new file is in `tools/validate-sysml.ps1` `$Order` dependency-first.
 - Layer directories match `sysml/arcadia/<layer>/` and the topic files in the layer skill.
 

@@ -13,8 +13,9 @@ metadata:
 ## Setup
 
 - One file per story: `sysml/requirements/Story-<module>-<seq>.sysml`, one package per
-  file (`PlanetCivEpic<NN><Topic>`). Never repeat a package name across
-  files — spec42 does not merge them.
+  file (`<Project>Epic<NN><Topic>`). Never repeat a package name across
+  files — spec42 does not merge them. This repository's project identifier is `SpaceForward`;
+  the story path is the backfill track and is not used for the greenfield model.
 - `private import ScalarValues::*;` always; add stdlib imports
   (`SequenceFunctions`, `ControlFunctions`, `IntegerFunctions`) as needed.
 
@@ -31,7 +32,7 @@ metadata:
 - Name attributes so `owningPart.attribute` is self-describing; never
   transcribe AC verbs into bare booleans. Avoid reserved keywords as
   names entirely (`state`, `transition`, `view`, `case`, `join` fail
-  with `reserved_declaration_name` — use `game`, `turnTransition`,
+  with `reserved_declaration_name` — use `simulation`, `phaseChange`,
   `sight`, `situation`, `grant`); the error lists the keyword, not the
   fix. Cross-file requirement references must match the def name
   exactly — the validator reports the use site, so diff the use against
@@ -57,36 +58,34 @@ metadata:
   canvas and, once implemented, the system model.
 - Story defects get fixed by corroboration count, not hunch: grep the
   corpus for the number, weigh witnesses, prefer the side citing a source
-  file (CtP2 reference, decisions.md), fix toward it, and record the
-  provenance in the story; the model states the corrected requirement
-  only. Precedent: the +3/+30 Scientist output (5 witnesses vs 1).
+  file (the research entry or the cited reference), fix toward it, and record
+  the provenance in the story; the model states the corrected requirement
+  only. Do not average conflicting witnesses.
 - A satisfy witness may be imported: the link lives in the dependent's
   package, but the usage it binds can come from another file's package
   (e.g. radius visibility satisfied by a growth-package usage).
-- Integer math without Real types: percents as `x*250/100`, turn counts
-  as `(box-stored)/surplus` (exact when divisible), accumulation as
+- Integer math without Real types: percents as `x*250/100`, rates
+  as `(stored)/(surplus)` (exact when divisible), accumulation as
   `after == before + rate`. Re-derive per file is waste; copy the shape.
 - Numbers: story numbers verbatim; invented or story-defined values marked
   as such; derivations shown step by step in plain language, no jargon.
 - Story examples pin as spot-checks, never as the whole table: mark which
-  examples are pinned and name the authoritative source (goods.txt,
-  terrain.txt, BtS table) for exhaustive conformance, which belongs in
-  the test that reads that source. Precedent: `Story-003-003` AC2/AC7,
-  `Story-003-004` AC5.
+  examples are pinned and name the authoritative source (the research entry,
+  data table, or reference) for exhaustive conformance, which belongs in
+  the test that reads that source.
 - Check expressibility before assuming it: the stdlib has no `pow`, so
   exponential formulas stay as pinned rows rather than calcs.
 
 ## Patterns
 
 - Numeric AC tables become pinned part usages with explicit `redefines`
-  bindings, plus one constraint over them (`Story-001-002` AC2).
+  bindings, plus one constraint over them.
 - Collection properties (e.g. uniqueness) become pairwise `forAll` with
-  indexed access over a part collection (`Story-001-002` AC3).
+  indexed access over a part collection.
 - Topological relations become a `connection def` for the relation plus
-  count attributes for the universal invariants (`Story-001-002` AC4).
+  count attributes for the universal invariants.
 - Lifecycles and staged processes become `state def` states with `item`
-  triggers in a state machine (`Story-001-004` LOD, `Story-001-005`
-  stages).
+  triggers in a state machine.
 - Trace links use a requirement usage plus `by`: `requirement x : Req;`
   then `satisfy x by element;`. Cross-story links live in the dependent
   story's package via explicit single-name imports
@@ -108,7 +107,7 @@ metadata:
   system-typed witness to a story-typed subject (spec42 stays silent but
   `validate-sysml` warns conforming-types and SysIDE errors). Instead
   concretize: the system def specializes the story def
-  (`SystemGameState :> GameState`, redefining renamed attributes), and
+  (`System<Concept> :> <Concept>`, redefining renamed attributes), and
   the satisfy lives in the system package on the conforming witness.
   Story packages never import system definitions.
 - Keep `$Order` in `tools/validate-sysml.ps1` topological:
@@ -127,5 +126,6 @@ metadata:
   requirement. Requirement quality (business language, no prescribed
   identifiers) is reviewed by hand.
 - `spec42 check` proves a constraint well-formed, not that any data
-  satisfies it. Enforcement lives in implementation tests, linked back via
-  `verify` once test elements exist.
+  satisfies it. Enforcement lives in implementation tests; the model names
+  the enforcement point in a `doc` note. `verify` is not expressible in
+  spec42 0.63, so there is no model-side test link to create.
